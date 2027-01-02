@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import re
 import urllib.request
+
+from . import net
 from pathlib import Path
 from dataclasses import dataclass
 from typing import Callable
@@ -21,9 +23,7 @@ MAX_ATTEMPTS = 3
 
 def fetch_source_text(url: str, timeout: int = 25, limit: int = 12000) -> str:
     """Fetch a story page and reduce it to text. No JavaScript, no cookies."""
-    req = urllib.request.Request(url, headers={"User-Agent": "publisher/0.1 (+news sourcing)"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        raw = resp.read(2_000_000).decode("utf-8", "replace")
+    raw = net.request(url, headers={"User-Agent": "publisher/0.1 (+news sourcing)"}, timeout=timeout, max_bytes=2_000_000).decode("utf-8", "replace")
     raw = re.sub(r"(?is)<(script|style)[^>]*>.*?</\1>", " ", raw)
     text = re.sub(r"(?s)<[^>]+>", " ", raw)
     text = re.sub(r"&nbsp;?", " ", text)

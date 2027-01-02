@@ -23,6 +23,8 @@ import json
 import re
 import urllib.error
 import urllib.request
+
+from . import net
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -94,29 +96,27 @@ class ModelClient(Protocol):
 class GeminiClient:
     """Minimal Gemini REST client. No SDK, so the dependency list stays small."""
 
-    def __init__(self, api_key: str, model: str = "gemini-2.5-flash", timeout: int = 90):
+    def __init__(self, api_key: str, model: str = "gemini-2.5-flash", timeout: int = 45):
         self.api_key = api_key
         self.model = model
         self.timeout = timeout
 
     def complete(self, system_instruction: str, parts: list[str]) -> str:
-        url = (
-            f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"
-            f"?key={self.api_key}"
-        )
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"
         payload = {
             "systemInstruction": {"parts": [{"text": system_instruction}]},
             "contents": [{"role": "user", "parts": [{"text": p} for p in parts]}],
             "generationConfig": {"temperature": 0.7, "responseMimeType": "application/json"},
         }
-        req = urllib.request.Request(
+        # The key travels in a header, never in the URL: a key in a query string
+        # ends up in logs, proxies and error messages.
+        body = json.loads(net.request(
             url,
             data=json.dumps(payload).encode(),
-            headers={"Content-Type": "application/json"},
+            headers={"Content-Type": "application/json", "x-goog-api-key": self.api_key},
             method="POST",
-        )
-        with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-            body = json.loads(resp.read().decode())
+            timeout=self.timeout,
+        ).decode())
         candidates = body.get("candidates") or []
         if not candidates:
             raise RuntimeError(f"no candidates in model reply: {body}")

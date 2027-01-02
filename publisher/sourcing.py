@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import re
 import urllib.request
+
+from . import net
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from datetime import datetime, time, timedelta, timezone
@@ -69,9 +71,7 @@ def portal_day_bounds(now: datetime | None = None) -> tuple[datetime, datetime]:
 
 
 def fetch_feed(url: str, timeout: int = 20) -> list[Candidate]:
-    req = urllib.request.Request(url, headers={"User-Agent": "publisher/0.1 (+news sourcing)"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        payload = resp.read()
+    payload = net.request(url, headers={"User-Agent": "publisher/0.1 (+news sourcing)"}, timeout=timeout)
     return parse_feed(payload)
 
 

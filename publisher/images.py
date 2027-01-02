@@ -14,6 +14,8 @@ import re
 import struct
 import urllib.parse
 import urllib.request
+
+from . import net
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
@@ -88,7 +90,7 @@ class CommonsSource:
         url = f"{self.API}?{urllib.parse.urlencode(params)}"
         for attempt in range(2):
             req = urllib.request.Request(url, headers={"User-Agent": UA})
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+            with net.open_request(req, timeout=self.timeout) as resp:
                 body = json.loads(resp.read().decode())
             if "error" in body:
                 if attempt == 0:
@@ -168,7 +170,7 @@ class OpenverseSource:
         if self.token:
             headers["Authorization"] = f"Bearer {self.token}"
         req = urllib.request.Request(url, headers=headers)
-        with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+        with net.open_request(req, timeout=self.timeout) as resp:
             import json
 
             body = json.loads(resp.read().decode())
@@ -267,7 +269,7 @@ def credit_line(result: ImageResult) -> str:
 
 def download(url: str, dest: Path, timeout: int = 45, min_bytes: int = MIN_BYTES, min_width: int = MIN_WIDTH, min_height: int = MIN_HEIGHT) -> bytes:
     req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+    with net.open_request(req, timeout=timeout) as resp:
         ctype = resp.headers.get("Content-Type", "")
         if not ctype.startswith("image/"):
             raise ImageError(f"not an image: {ctype}")

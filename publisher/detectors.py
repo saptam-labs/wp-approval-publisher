@@ -14,6 +14,8 @@ from __future__ import annotations
 
 import json
 import urllib.request
+
+from . import net
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -39,7 +41,7 @@ class HttpDetector:
             headers["Authorization"] = f"Bearer {self.api_key}"
         req = urllib.request.Request(self.url, data=payload, headers=headers, method="POST")
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+            with net.open_request(req, timeout=self.timeout) as resp:
                 body = json.loads(resp.read().decode())
         except Exception as exc:  # network, auth, bad payload
             raise DetectorError(str(exc)) from exc

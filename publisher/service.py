@@ -12,6 +12,8 @@ import json
 import logging
 import time
 import urllib.request
+
+from . import net
 from pathlib import Path
 
 from apscheduler.schedulers.background import BackgroundScheduler
@@ -41,7 +43,7 @@ def notify(token: str, chat_id: str, text: str) -> None:
         method="POST",
     )
     try:
-        urllib.request.urlopen(req, timeout=20).read()
+        net.request("https://api.telegram.org/bot%s/sendMessage" % token, data=payload, headers={"Content-Type": "application/json"}, method="POST", timeout=20)
     except Exception as exc:
         log.warning("telegram notify failed: %s", exc)
 
